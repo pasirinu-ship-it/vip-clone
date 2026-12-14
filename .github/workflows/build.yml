@@ -1,0 +1,32 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak zip
+        run: unzip -q GoogleClone-proyek.zip
+      - name: Pasang XcodeGen
+        run: brew install xcodegen
+      - name: Buat proyek Xcode
+        working-directory: GoogleClone
+        run: xcodegen generate
+      - name: Build tanpa tanda tangan
+        working-directory: GoogleClone
+        run: |
+          xcodebuild -project GoogleClone.xcodeproj -scheme GoogleClone \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Kemas IPA
+        working-directory: GoogleClone
+        run: |
+          mkdir Payload
+          cp -r build/Build/Products/Release-iphoneos/GoogleClone.app Payload/
+          zip -qr GoogleClone.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoogleClone-ipa
+          path: GoogleClone/GoogleClone.ipa
